@@ -51,31 +51,33 @@ def notify(title, body, priority="high"):
 
 
 def fetch(f):
+    """Uses Ryanair's public fare-finder API (less protected than the booking API)."""
     params = {
-        "ADT": 1, "CHD": 0, "INF": 0, "TEEN": 0, "DateOut": f["date"],
-        "Origin": f["origin"], "Destination": f["dest"], "FlexDaysOut": 0,
-        "RoundTrip": "false", "IncludeConnectingFlights": "false",
-        "ToUs": "AGREED", "Disc": 0,
+        "departureAirportIataCode": f["origin"],
+        "arrivalAirportIataCode": f["dest"],
+        "outboundDepartureDateFrom": f["date"],
+        "outboundDepartureDateTo": f["date"],
+        "market": "en-ie", "language": "en", "currency": "EUR",
+        "limit": 50, "offset": 0,
     }
-    r = S.get(URL, params=params, timeout=30)
+    r = S.get("https://www.ryanair.com/api/farfnd/v4/oneWayFares", params=params, timeout=30)
     r.raise_for_status()
-    data, out = r.json(), []
-    cur = data.get("currency", "EUR")
-    for trip in data.get("trips", []):
-        for d in trip.get("dates", []):
-            for fl in d.get("flights", []):
-                rf = fl.get("regularFare")
-                if not rf or fl.get("faresLeft") == 0:
-                    continue
-                fare = rf["fares"][0]
-                out.append({
-                    "id": fl.get("flightNumber", "?").replace(" ", ""),
-                    "price": float(fare["amount"]),
-                    "discount": bool(fare.get("hasDiscount")),
-                    "pct": fare.get("discountInPercent", 0),
-                    "time": (fl.get("time") or [""])[0][11:16],
-                    "cur": cur,
-                })
+    out = []
+    for fare in r.json().get("fares", []):
+        o = fare.get("outbound") or {}
+        if o.get("soldOut") or o.get("unavailable") or not o.get("price"):
+            continue
+        price = float(o["price"]["value"])
+        prev = (o.get("previousPrice") or {}).get("value")  # Ryanair's own "was" price
+        discount = prev is not None and float(prev) > price
+        out.append({
+            "id": (o.get("flightNumber") or o.get("flightKey") or "?").replace(" ", ""),
+            "price": price,
+            "discount": discount,
+            "pct": round((float(prev) - price) / float(prev) * 100) if discount else 0,
+            "time": (o.get("departureDate") or "")[11:16],
+            "cur": o["price"].get("currencyCode", "EUR"),
+        })
     return out
 
 
