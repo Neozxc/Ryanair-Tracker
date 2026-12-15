@@ -1,3 +1,11 @@
 {
-  "_fails": 1
+  "_fails": 0,
+  "DUB-VNO-2027-07-19-FR7139": {
+    "price": 220.99,
+    "discount": false
+  },
+  "KUN-DUB-2027-07-26-FR2972": {
+    "price": 239.99,
+    "discount": false
+  }
 }
