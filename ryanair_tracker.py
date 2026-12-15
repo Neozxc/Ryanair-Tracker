@@ -14,7 +14,7 @@ import json, os, random, sys, time
 from datetime import datetime
 import requests
 
-NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "R_ALERTS")
+NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "CHANGE-ME-long-random-string")
 CHECK_EVERY = 300  # seconds between checks (plus a little jitter)
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state.json")
 FLIGHTS = [
