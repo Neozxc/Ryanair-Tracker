@@ -18,6 +18,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
+      - name: Test notification
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python ryanair_tracker.py --test
       - name: Check prices
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
